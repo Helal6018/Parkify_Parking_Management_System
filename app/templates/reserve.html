@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Reserve a slot{% endblock %}
+{% block content %}
+<h1>Reserve a slot</h1>
+{% if not vehicles %}
+  <p>You need to <a href="{{ url_for('users.vehicles') }}">add a vehicle</a> first.</p>
+{% else %}
+<form method="get" class="panel inline-form">
+  <input type="hidden" name="search" value="1">
+  <label>Lot <select name="lot_id">{% for l in lots %}
+    <option value="{{ l.lot_id }}" {{ 'selected' if l.lot_id|string == form.lot_id|string }}>{{ l.name }} ({{ l.city }})</option>{% endfor %}</select></label>
+  <label>Vehicle <select name="vehicle_id">{% for v in vehicles %}
+    <option value="{{ v.vehicle_id }}" {{ 'selected' if v.vehicle_id|string == form.vehicle_id|string }}>{{ v.plate_no }} · {{ v.type_name }}</option>{% endfor %}</select></label>
+  <label>From <input type="datetime-local" name="start" value="{{ form.start }}" required></label>
+  <label>To <input type="datetime-local" name="end" value="{{ form.end }}" required></label>
+  <button>Find slots</button>
+</form>
+
+{% if results is not none %}
+  <h2>{{ results|length }} slot(s) available</h2>
+  <div class="slots">
+  {% for r in results %}
+    <form method="post" class="slot available">
+      <b>{{ r.slot_code }}</b><small>Floor {{ r.floor_no }} · {{ r.slot_type }}{% if r.has_ev_charger %} ⚡{% endif %}</small>
+      <input type="hidden" name="slot_id" value="{{ r.slot_id }}">
+      <input type="hidden" name="vehicle_id" value="{{ form.vehicle_id }}">
+      <input type="hidden" name="start" value="{{ form.start }}">
+      <input type="hidden" name="end" value="{{ form.end }}">
+      <button class="small">Book</button>
+    </form>
+  {% else %}<p class="muted">Nothing free in that window. Try another time or lot.</p>{% endfor %}
+  </div>
+{% endif %}
+{% endif %}
+{% endblock %}

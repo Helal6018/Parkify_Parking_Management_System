@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ lot.name }}{% endblock %}
+{% block content %}
+<h1>{{ lot.name }}</h1>
+<p class="muted">{{ lot.address }}, {{ lot.city }} · open {{ lot.open_time.strftime('%H:%M') }}–{{ lot.close_time.strftime('%H:%M') }}</p>
+
+<div class="legend">
+  <span class="slot available">Free</span><span class="slot occupied">Occupied</span>
+  <span class="slot maintenance">Maintenance</span><span class="slot available booked">Has booking</span>
+</div>
+
+{% for f in floors %}
+<h2>Floor {{ f }}</h2>
+<div class="slots">
+  {% for s in slots if s.floor_no == f %}
+  <div class="slot {{ s.status }} {{ 'booked' if s.has_booking }}" title="{{ s.type_name }}{{ ' · EV charger' if s.has_ev_charger }}">
+    <b>{{ s.slot_code }}</b>
+    <small>{{ s.type_name }}{% if s.has_ev_charger %} ⚡{% endif %}</small>
+    {% if s.plate_no %}<small><code>{{ s.plate_no }}</code></small>{% endif %}
+    {% if session.role in ('admin', 'operator') and s.status != 'maintenance' %}
+    <form method="post" action="{{ url_for('parking.sensor_event') }}">
+      <input type="hidden" name="slot_id" value="{{ s.slot_id }}">
+      <input type="hidden" name="occupied" value="{{ '0' if s.status == 'occupied' else '1' }}">
+      <button class="link small" title="Simulate a sensor reading">sensor: {{ 'free' if s.status == 'occupied' else 'occupied' }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+<h2>Tariff</h2>
+<table class="compact">
+  <tr><th>Vehicle type</th><th>Per hour</th><th>Daily max</th><th>Overstay surcharge</th></tr>
+  {% for t in tariffs %}
+  <tr><td>{{ t.type_name }}</td><td>{{ t.rate_per_hour }}</td><td>{{ t.daily_max }}</td><td>{{ t.overstay_pct }}%</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

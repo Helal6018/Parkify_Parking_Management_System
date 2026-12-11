@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Gate{% endblock %}
+{% block content %}
+<h1>Entry / exit gate</h1>
+<div class="two-col">
+  <form method="post" class="panel">
+    <h2>Check in</h2>
+    <label>Number plate <input name="plate_no" required placeholder="DHA-GA-1234"></label>
+    <label>Slot <select name="slot_id">{% for s in free %}
+      <option value="{{ s.slot_id }}">{{ s.lot }} · {{ s.slot_code }} ({{ s.type_name }})</option>{% endfor %}</select></label>
+    <button>Check in</button>
+  </form>
+  <form method="post" action="{{ url_for('billing.checkout') }}" class="panel">
+    <h2>Check out</h2>
+    <label>Number plate <input name="plate_no" required list="parked"></label>
+    <datalist id="parked">{% for a in active %}<option value="{{ a.plate_no }}">{% endfor %}</datalist>
+    <button>Check out &amp; bill</button>
+  </form>
+</div>
+
+<h2>Currently parked ({{ active|length }})</h2>
+<table>
+  <tr><th>Session</th><th>Plate</th><th>Type</th><th>Owner</th><th>Lot</th><th>Slot</th><th>Entered</th><th>Fee so far</th><th></th></tr>
+  {% for a in active %}
+  <tr><td>{{ a.session_id }}</td><td><code>{{ a.plate_no }}</code></td><td>{{ a.type_name }}</td><td>{{ a.owner }}</td>
+      <td>{{ a.lot }}</td><td>{{ a.slot_code }}</td><td>{{ a.entry_time.strftime('%d %b %H:%M') }}</td>
+      <td>{{ a.fee_so_far }}</td><td>{% if a.reserved %}<span class="pill confirmed">reserved</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

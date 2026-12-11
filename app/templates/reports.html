@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+
+<div class="two-col">
+  <section class="panel">
+    <h2>Revenue by lot (all time)</h2>
+    <table class="compact">
+      <tr><th>Lot</th><th>Payments</th><th class="num">Revenue</th></tr>
+      {% for r in by_lot %}<tr><td>{{ r.lot }}</td><td>{{ r.payments }}</td><td class="num">{{ r.revenue }}</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="panel">
+    <h2>Top customers</h2>
+    <table class="compact">
+      <tr><th>Rank</th><th>Name</th><th>Visits</th><th class="num">Spent</th></tr>
+      {% for u in top_users %}<tr><td>{{ u.rnk }}</td><td>{{ u.full_name }}</td><td>{{ u.visits }}</td><td class="num">{{ u.spent }}</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Peak hours (entries by hour of day)</h2>
+  <div class="hist">
+    {% for p in peak %}
+    <div class="col" title="{{ p.entries }} entries at {{ p.hour_of_day }}:00">
+      <div class="fill" style="height: {{ (100 * p.entries / max_entries)|round }}%"></div>
+      <small>{{ p.hour_of_day }}</small>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="two-col">
+  <section class="panel">
+    <h2>Average stay by vehicle type</h2>
+    <table class="compact">
+      <tr><th>Type</th><th>Sessions</th><th class="num">Avg hours</th></tr>
+      {% for a in avg_stay %}<tr><td>{{ a.type_name }}</td><td>{{ a.sessions }}</td><td class="num">{{ a.avg_hours }}</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="panel">
+    <h2>Daily revenue (last 14 days)</h2>
+    <table class="compact">
+      <tr><th>Day</th><th>Lot</th><th class="num">Revenue</th></tr>
+      {% for r in revenue %}<tr><td>{{ r.day.strftime('%d %b') }}</td><td>{{ r.lot }}</td><td class="num">{{ r.revenue }}</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Slot status audit log (trigger-generated)</h2>
+  <table class="compact">
+    <tr><th>When</th><th>Lot</th><th>Slot</th><th>From</th><th>To</th></tr>
+    {% for a in audit %}<tr><td>{{ a.changed_at.strftime('%d %b %H:%M:%S') }}</td><td>{{ a.lot }}</td><td>{{ a.slot_code }}</td>
+      <td>{{ a.old_status }}</td><td>{{ a.new_status }}</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

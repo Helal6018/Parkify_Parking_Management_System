@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My vehicles{% endblock %}
+{% block content %}
+<h1>My vehicles</h1>
+<table>
+  <tr><th>Plate</th><th>Type</th><th>Make / model</th><th>Color</th><th>EV</th><th>Visits</th><th></th></tr>
+  {% for v in vehicles %}
+  <tr>
+    <td><code>{{ v.plate_no }}</code></td><td>{{ v.type_name }}</td>
+    <td>{{ v.make }} {{ v.model }}</td><td>{{ v.color }}</td>
+    <td>{{ 'Yes' if v.is_electric else '' }}</td><td>{{ v.visits }}</td>
+    <td><form method="post" action="{{ url_for('users.delete_vehicle', vid=v.vehicle_id) }}"
+              onsubmit="return confirm('Remove {{ v.plate_no }}?')"><button class="link">Remove</button></form></td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="muted">No vehicles yet.</td></tr>{% endfor %}
+</table>
+
+<form method="post" class="panel inline-form">
+  <h2>Add a vehicle</h2>
+  <label>Plate no <input name="plate_no" required placeholder="DHA-GA-1234" pattern="[A-Za-z0-9-]{4,15}"></label>
+  <label>Type <select name="type_id">{% for t in types %}<option value="{{ t.type_id }}">{{ t.type_name }}</option>{% endfor %}</select></label>
+  <label>Make <input name="make"></label>
+  <label>Model <input name="model"></label>
+  <label>Color <input name="color"></label>
+  <label class="check"><input type="checkbox" name="is_electric"> Electric</label>
+  <button>Add</button>
+</form>
+
+<h2>Recent parking history</h2>
+<table>
+  <tr><th>Plate</th><th>Lot</th><th>Slot</th><th>Entry</th><th>Exit</th><th>Amount</th><th>Payment</th></tr>
+  {% for h in history %}
+  <tr><td>{{ h.plate_no }}</td><td>{{ h.lot }}</td><td>{{ h.slot_code }}</td>
+      <td>{{ h.entry_time.strftime('%d %b %H:%M') }}</td>
+      <td>{{ h.exit_time.strftime('%d %b %H:%M') if h.exit_time else 'parked' }}</td>
+      <td>{{ h.amount or '' }}</td>
+      <td>{% if h.payment_status %}<span class="pill {{ h.payment_status }}">{{ h.payment_status }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">No history.</td></tr>{% endfor %}
+</table>
+{% endblock %}

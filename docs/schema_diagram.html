@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parkify database schema</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical reference sheet for a database course, calm and exact.
+   IDEA: a metro map of the schema: tables are stations, foreign keys are the lines between them.
+   PICTURE: the full schema drawn from the live database, every column, key and relationship.
+   COLOUR and TYPE: white ground, module lines blue / amber / green, red for the focused path; Figtree + IBM Plex Mono.
+   LAYOUT: title band, the diagram full width with zoom, then the rules the drawing can't show. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#14171c,#e8ebf0);--soft:light-dark(#5b6472,#9aa4b2);
+--line:light-dark(#d5dae2,#2a313c);--card:light-dark(#ffffff,#161b23);--row:light-dark(#f5f7fa,#1b212b);
+--m1:#0a5cff;--m2:#ffb400;--m3:#00a05a;--hot:#e6261f;--edge:light-dark(#7a8494,#6d7889)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+h1{font-weight:800;font-size:clamp(32px,4.5vw,48px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h2{font-weight:800;font-size:26px;line-height:1.15;margin:0 0 14px}
+.lede{color:var(--soft);margin:0;max-width:70ch}
+.top{padding-bottom:20px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.tools button{font:600 15px Figtree,sans-serif;min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
+.tools button:focus-visible{outline:3px solid var(--m1);outline-offset:2px}
+.tools .hint{color:var(--soft);font-size:14px;margin-left:6px}
+.stage{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--row);max-height:82vh}
+.stage svg{display:block}
+figure{margin:0}figcaption{color:var(--soft);font-size:14px;margin-top:10px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:16px;font-size:14px;color:var(--soft);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:18px;height:18px;border-radius:4px;display:inline-block}
+.legend svg{color:var(--edge)}
+/* diagram */
+.tbl rect.box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.tbl rect.head{stroke:none}
+.tbl text{font:12.5px 'IBM Plex Mono',Consolas,monospace;fill:var(--ink)}
+.tbl text.tn{font:600 14px 'IBM Plex Mono',Consolas,monospace;fill:#fff}
+.tbl.m2 text.tn{fill:#1d1600}
+.tbl text.ty{fill:var(--soft)}
+.tbl text.ty.nul{font-style:italic}
+.tbl text.k{font:600 10.5px 'IBM Plex Mono',monospace}
+.tbl text.k.pk{fill:#b07800}.tbl text.k.fk{fill:var(--m1)}.tbl text.k.uq{fill:var(--soft)}
+.tbl rect.alt{fill:var(--row)}
+.tbl{cursor:pointer}
+.e path,.e line,.e circle{fill:none;stroke:var(--edge);stroke-width:1.6}
+.e circle{fill:var(--card)}
+svg.focus .e{opacity:.15}svg.focus .tbl{opacity:.35}
+svg.focus .e.on{opacity:1}svg.focus .e.on path,svg.focus .e.on line,svg.focus .e.on circle{stroke:var(--hot);stroke-width:2.4}
+svg.focus .tbl.on{opacity:1}
+.e,.tbl{transition:opacity .2s}
+@media(prefers-reduced-motion:reduce){.e,.tbl{transition:none}}
+/* rules */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card)}
+.card h3{margin:0 0 8px;font:600 15px 'IBM Plex Mono',monospace;display:flex;align-items:center;gap:8px}
+.card ul{margin:0;padding-left:18px}.card li{margin:4px 0;font-size:15px}
+code{font:13.5px 'IBM Plex Mono',monospace;overflow-wrap:anywhere;background:var(--row);padding:1px 5px;border-radius:5px}
+.note{color:var(--soft);font-size:14px;margin-top:22px}
+</style>
+</head>
+<body>
+<header class="band top">
+<h1>Parkify database schema</h1>
+<p class="lede">PostgreSQL 18 · 12 tables in three modules · 17 foreign keys · read from the live <code>parkify</code> database on 4 December 2026. Hover or tap a table to trace its relationships.</p>
+</header>
+
+<section class="band" style="padding-top:0">
+<figure>
+<div class="tools" role="toolbar" aria-label="Diagram zoom">
+<button id="zo" aria-label="Zoom out">−</button>
+<button id="zf">Fit width</button>
+<button id="zi" aria-label="Zoom in">+</button>
+<button id="z1">100%</button>
+<span class="hint" id="zl"></span>
+</div>
+<div class="stage" id="stage"><svg id="d" role="img" aria-label="Parkify schema: 12 tables with their columns and the 17 foreign keys between them."></svg></div>
+<figcaption>Every table with every column and its type. Lines run from a foreign-key column to the primary key it references, drawn in crow’s-foot notation: the fork is the “many” side.</figcaption>
+</figure>
+<div class="legend">
+<span><i class="sw" style="background:var(--m1)"></i>Module 1 · users &amp; vehicles</span>
+<span><i class="sw" style="background:var(--m2)"></i>Module 2 · lots, slots &amp; reservations</span>
+<span><i class="sw" style="background:var(--m3)"></i>Module 3 · billing &amp; reports</span>
+<span><b style="color:#b07800;font-family:'IBM Plex Mono'">PK</b> primary key</span>
+<span><b style="color:var(--m1);font-family:'IBM Plex Mono'">FK</b> foreign key</span>
+<span><b style="font-family:'IBM Plex Mono'">UQ</b> unique</span>
+<span><i>italic type</i> = can be NULL</span>
+<span><svg width="54" height="18" aria-hidden="true"><path d="M2 9H52M2 2L14 9L2 16M40 3V15M45 3V15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>many → exactly one</span>
+<span><svg width="54" height="18" aria-hidden="true"><path d="M2 9H52M10 3V15M40 3V15" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="34" cy="9" r="4" fill="var(--card)" stroke="currentColor" stroke-width="1.6"/></svg>one → zero or one</span>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>Rules the drawing can’t show</h2>
+<div class="grid" id="rules"></div>
+<p class="note">Also in the database: 7 triggers, 8 functions, 3 procedures, 4 views and the materialized view <code>mv_daily_revenue</code>. Full SQL in <code>database/01–03_*.sql</code>.</p>
+</section>
+
+<script>
+{
+const T={
+app_user:{m:1,c:0,y:40,cols:[["user_id","integer","PK"],["full_name","varchar(100)"],["email","email_t","UQ"],["phone","phone_t","",1],["password_hash","text"],["role","varchar(10)"],["is_active","boolean"],["created_at","timestamptz"]]},
+vehicle_type:{m:1,c:0,y:700,cols:[["type_id","smallint","PK"],["type_name","varchar(30)","UQ"],["size_rank","smallint","UQ"]]},
+vehicle:{m:1,c:1,y:120,cols:[["vehicle_id","integer","PK"],["owner_id","integer","FK"],["type_id","smallint","FK"],["plate_no","varchar(15)","UQ"],["make","varchar(30)","",1],["model","varchar(30)","",1],["color","varchar(20)","",1],["is_electric","boolean"],["registered_at","timestamptz"]]},
+parking_lot:{m:2,c:1,y:380,cols:[["lot_id","integer","PK"],["name","varchar(80)","UQ"],["address","varchar(200)"],["city","varchar(50)"],["latitude","numeric(9,6)","",1],["longitude","numeric(9,6)","",1],["total_floors","smallint"],["open_time","time"],["close_time","time"],["manager_id","integer","FK",1]]},
+reservation:{m:2,c:2,y:200,cols:[["reservation_id","integer","PK"],["user_id","integer","FK"],["vehicle_id","integer","FK"],["slot_id","integer","FK"],["start_time","timestamptz"],["end_time","timestamptz"],["status","varchar(10)"],["created_at","timestamptz"]]},
+parking_slot:{m:2,c:2,y:450,cols:[["slot_id","integer","PK"],["lot_id","integer","FK UQ"],["slot_code","varchar(10)","UQ"],["floor_no","smallint"],["type_id","smallint","FK"],["has_ev_charger","boolean"],["status","varchar(12)"]]},
+tariff:{m:3,c:2,y:680,cols:[["tariff_id","integer","PK"],["lot_id","integer","FK UQ"],["type_id","smallint","FK UQ"],["rate_per_hour","numeric(8,2)"],["daily_max","numeric(8,2)"],["overstay_pct","numeric(5,2)"]]},
+parking_session:{m:2,c:3,y:200,cols:[["session_id","integer","PK"],["vehicle_id","integer","FK"],["slot_id","integer","FK"],["reservation_id","integer","FK UQ",1],["entry_time","timestamptz"],["exit_time","timestamptz","",1]]},
+sensor:{m:2,c:3,y:430,cols:[["sensor_id","integer","PK"],["slot_id","integer","FK UQ"],["serial_no","varchar(30)","UQ"],["installed_on","date"],["last_heartbeat","timestamptz","",1]]},
+slot_status_log:{m:3,c:3,y:620,cols:[["log_id","bigint","PK"],["slot_id","integer","FK"],["old_status","varchar(12)","",1],["new_status","varchar(12)"],["changed_at","timestamptz"],["changed_by","text"]]},
+payment:{m:3,c:4,y:200,cols:[["payment_id","integer","PK"],["session_id","integer","FK UQ"],["amount","numeric(10,2)"],["method","varchar(10)","",1],["status","varchar(10)"],["created_at","timestamptz"],["paid_at","timestamptz","",1]]},
+sensor_event:{m:2,c:4,y:430,cols:[["event_id","bigint","PK"],["sensor_id","integer","FK"],["event_time","timestamptz"],["is_occupied","boolean"]]}
+};
+// [child, fk column, parent, one-to-one?]
+const E=[["vehicle","owner_id","app_user"],["vehicle","type_id","vehicle_type"],["parking_lot","manager_id","app_user"],
+["reservation","user_id","app_user"],["reservation","vehicle_id","vehicle"],["reservation","slot_id","parking_slot"],
+["parking_slot","lot_id","parking_lot"],["parking_slot","type_id","vehicle_type"],["tariff","lot_id","parking_lot"],["tariff","type_id","vehicle_type"],
+["parking_session","vehicle_id","vehicle"],["parking_session","reservation_id","reservation",1],["parking_session","slot_id","parking_slot"],
+["sensor","slot_id","parking_slot",1],["slot_status_log","slot_id","parking_slot"],
+["payment","session_id","parking_session",1],["sensor_event","sensor_id","sensor"]];
+const RULES={
+app_user:["<code>email</code> uses domain <code>email_t</code> (regex check)","<code>phone</code> uses domain <code>phone_t</code>","<code>role</code> ∈ driver, operator, admin","<code>password_hash</code> = salted, iterated SHA-256: <code>sha256$5000$salt$digest</code>"],
+vehicle:["<code>plate_no</code> upper-case, matches <code>^[A-Z0-9-]{4,15}$</code>"],
+vehicle_type:["<code>size_rank</code> between 1 and 10, unique: used to check a vehicle fits a slot"],
+parking_lot:["<code>latitude</code> −90…90, <code>longitude</code> −180…180","<code>total_floors</code> &gt; 0"],
+parking_slot:["UNIQUE (<code>lot_id</code>, <code>slot_code</code>)","<code>status</code> ∈ available, occupied, maintenance"],
+reservation:["EXCLUDE USING gist (<code>int4range(slot_id, slot_id, '[]')</code> &amp;&amp;, <code>tstzrange(start_time, end_time)</code> &amp;&amp;) WHERE status = 'confirmed': no double booking","<code>end_time</code> &gt; <code>start_time</code>, at most 24 hours","<code>status</code> ∈ confirmed, cancelled, completed, no_show"],
+parking_session:["Partial UNIQUE (<code>vehicle_id</code>) and (<code>slot_id</code>) WHERE <code>exit_time</code> IS NULL: one open visit per car and per slot","<code>exit_time</code> NULL or after <code>entry_time</code>","<code>reservation_id</code> unique: a booking becomes at most one visit"],
+tariff:["UNIQUE (<code>lot_id</code>, <code>type_id</code>): one price per lot and vehicle type","<code>rate_per_hour</code> ≥ 0, <code>daily_max</code> ≥ <code>rate_per_hour</code>","<code>overstay_pct</code> 0…500"],
+payment:["One payment per session (<code>session_id</code> unique)","<code>amount</code> ≥ 0; <code>method</code> ∈ cash, card, mobile, wallet","<code>status</code> ∈ pending, paid, refunded; paid ⇔ <code>paid_at</code> set; non-pending needs a <code>method</code>"],
+sensor:["One sensor per slot (<code>slot_id</code> unique), <code>serial_no</code> unique"]
+};
+const W=260,G=110,P=24,HD=36,RH=22,MC={1:"var(--m1)",2:"var(--m2)",3:"var(--m3)"};
+const svg=document.getElementById('d'),NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const X=c=>P+c*(W+G);
+const rowY=(t,col)=>{const i=T[t].cols.findIndex(r=>r[0]===col);return T[t].y+HD+i*RH+RH/2};
+const pkY=t=>T[t].y+HD+RH/2;
+// lanes per gutter
+const lanes={};E.forEach((e,i)=>{const g=T[e[0]].c-1;(lanes[g]=lanes[g]||[]).push(i)});
+const laneX=i=>{const g=T[E[i][0]].c-1,L=lanes[g],k=L.indexOf(i),n=L.length,gx=X(g)+W;return n===1?gx+G/2:gx+18+k*((G-36)/(n-1))};
+let edges='';
+E.forEach((e,i)=>{
+ const [ch,col,pa,one]=e,cx=X(T[ch].c),y0=rowY(ch,col),y1=pkY(pa),lx=laneX(i);
+ const same=T[ch].c===T[pa].c, px=same?X(T[pa].c):X(T[pa].c)+W, dir=same?1:-1;
+ const nul=T[ch].cols.find(r=>r[0]===col)[3];
+ let m='';
+ if(one){m+=`<line x1="${cx-12}" y1="${y0-7}" x2="${cx-12}" y2="${y0+7}"/>`}
+ else{m+=`<path d="M${cx} ${y0-7}L${cx-13} ${y0}L${cx} ${y0+7}"/><line x1="${cx-18}" y1="${y0-7}" x2="${cx-18}" y2="${y0+7}"/>`}
+ const b1=px-dir*10,b2=px-dir*17;
+ m+=`<line x1="${b1}" y1="${y1-7}" x2="${b1}" y2="${y1+7}"/>`;
+ m+=nul?`<circle cx="${b2}" cy="${y1}" r="4.5"/>`:`<line x1="${b2}" y1="${y1-7}" x2="${b2}" y2="${y1+7}"/>`;
+ edges+=`<g class="e" data-a="${ch}" data-b="${pa}"><path d="M${cx} ${y0}H${lx}V${y1}H${px}"/>${m}</g>`;
+});
+let boxes='';
+for(const [n,t] of Object.entries(T)){
+ const x=X(t.c),h=HD+t.cols.length*RH;
+ let r=`<g class="tbl m${t.m}" data-t="${n}" tabindex="0" role="button" aria-label="${n}"><rect class="box" x="${x}" y="${t.y}" width="${W}" height="${h}" rx="9"/>`;
+ r+=`<path d="M${x} ${t.y+HD}V${t.y+9}a9 9 0 0 1 9-9H${x+W-9}a9 9 0 0 1 9 9V${t.y+HD}Z" fill="${MC[t.m]}"/>`;
+ r+=`<text class="tn" x="${x+12}" y="${t.y+23}">${esc(n)}</text>`;
+ t.cols.forEach((c,i)=>{const y=t.y+HD+i*RH;
+  if(i%2)r+=`<rect class="alt" x="${x+1.5}" y="${y}" width="${W-3}" height="${RH}"/>`;
+  const k=c[2]||'',kc=k.startsWith('PK')?'pk':k.startsWith('FK')?'fk':'uq';
+  if(k)r+=`<text class="k ${kc}" x="${x+8}" y="${y+15}">${esc(k)}</text>`;
+  r+=`<text x="${x+52}" y="${y+15}">${esc(c[0])}</text><text class="ty${c[3]?' nul':''}" x="${x+W-10}" y="${y+15}" text-anchor="end">${esc(c[1])}</text>`;});
+ boxes+=r+`<rect x="${x}" y="${t.y}" width="${W}" height="${h}" rx="9" fill="none" stroke="var(--line)" stroke-width="1.5"/></g>`;
+}
+const VW=P*2+5*W+4*G,VH=Math.max(...Object.values(T).map(t=>t.y+HD+t.cols.length*RH))+P+10;
+svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+svg.innerHTML=edges+boxes;
+// focus
+const focus=n=>{if(!n){svg.classList.remove('focus');return}
+ svg.classList.add('focus');const rel=new Set([n]);
+ svg.querySelectorAll('.e').forEach(g=>{const on=g.dataset.a===n||g.dataset.b===n;g.classList.toggle('on',on);if(on){rel.add(g.dataset.a);rel.add(g.dataset.b)}});
+ svg.querySelectorAll('.tbl').forEach(g=>g.classList.toggle('on',rel.has(g.dataset.t)));};
+let pinned=null;
+svg.querySelectorAll('.tbl').forEach(g=>{
+ g.addEventListener('mouseenter',()=>{if(!pinned)focus(g.dataset.t)});
+ g.addEventListener('mouseleave',()=>{if(!pinned)focus(null)});
+ const tog=()=>{pinned=pinned===g.dataset.t?null:g.dataset.t;focus(pinned)};
+ g.addEventListener('click',ev=>{ev.stopPropagation();tog()});
+ g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tog()}});
+});
+svg.addEventListener('click',()=>{pinned=null;focus(null)});
+// zoom
+const stage=document.getElementById('stage'),zl=document.getElementById('zl');
+let z=1;
+const setZ=v=>{z=Math.min(2,Math.max(.35,v));svg.setAttribute('width',Math.round(VW*z));svg.setAttribute('height',Math.round(VH*z));zl.textContent=Math.round(z*100)+'%'};
+const fit=()=>setZ((stage.clientWidth-2)/VW);
+document.getElementById('zi').onclick=()=>setZ(z*1.2);
+document.getElementById('zo').onclick=()=>setZ(z/1.2);
+document.getElementById('zf').onclick=fit;
+document.getElementById('z1').onclick=()=>setZ(1);
+setZ(Math.max(.6,Math.min(1,(stage.clientWidth-2)/VW)));
+// rules
+document.getElementById('rules').innerHTML=Object.entries(RULES).map(([n,l])=>`<div class="card"><h3><i class="sw" style="background:${MC[T[n].m]}"></i>${esc(n)}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+}
+</script>
+</body>
+</html>

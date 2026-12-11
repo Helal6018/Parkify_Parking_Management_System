@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<form method="post" class="panel narrow">
+  <h1>Create an account</h1>
+  <label>Full name <input name="full_name" required maxlength="100"></label>
+  <label>Email <input type="email" name="email" required></label>
+  <label>Phone <input name="phone" placeholder="+880 1700-000000"></label>
+  <label>Password <input type="password" name="password" required minlength="6"></label>
+  <button>Register</button>
+</form>
+{% endblock %}

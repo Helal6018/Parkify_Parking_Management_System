@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Reservations{% endblock %}
+{% block content %}
+<h1>Reservations</h1>
+<table>
+  <tr><th>#</th>{% if session.role != 'driver' %}<th>User</th>{% endif %}<th>Vehicle</th><th>Lot</th><th>Slot</th>
+      <th>From</th><th>To</th><th>Status</th><th></th></tr>
+  {% for r in reservations %}
+  <tr><td>{{ r.reservation_id }}</td>
+      {% if session.role != 'driver' %}<td>{{ r.full_name }}</td>{% endif %}
+      <td><code>{{ r.plate_no }}</code></td><td>{{ r.lot }}</td><td>{{ r.slot_code }}</td>
+      <td>{{ r.start_time.strftime('%d %b %H:%M') }}</td><td>{{ r.end_time.strftime('%d %b %H:%M') }}</td>
+      <td><span class="pill {{ r.status }}">{{ r.status }}</span></td>
+      <td>{% if r.status == 'confirmed' %}
+        <form method="post" action="{{ url_for('parking.cancel_reservation', rid=r.reservation_id) }}"><button class="link">Cancel</button></form>
+      {% endif %}</td></tr>
+  {% else %}<tr><td colspan="9" class="muted">No reservations.</td></tr>{% endfor %}
+</table>
+{% endblock %}

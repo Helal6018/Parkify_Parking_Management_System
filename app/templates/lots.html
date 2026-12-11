@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Parking lots{% endblock %}
+{% block content %}
+<h1>Parking lots</h1>
+<table>
+  <tr><th>Lot</th><th>Address</th><th>Hours</th><th>Total</th><th>Free</th><th>Occupied</th><th>Full</th></tr>
+  {% for l in lots %}
+  <tr><td><a href="{{ url_for('parking.lot_detail', lot_id=l.lot_id) }}">{{ l.name }}</a></td>
+      <td>{{ l.address }}, {{ l.city }}</td>
+      <td>{{ l.open_time.strftime('%H:%M') }}–{{ l.close_time.strftime('%H:%M') }}</td>
+      <td>{{ l.total_slots }}</td><td>{{ l.available }}</td><td>{{ l.occupied }}</td>
+      <td><div class="bar small"><div style="width: {{ l.occupancy_pct or 0 }}%"></div></div> {{ l.occupancy_pct or 0 }}%</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

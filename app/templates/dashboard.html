@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Live dashboard</h1>
+<div class="stats">
+  <div class="stat"><span>Vehicles parked</span><b>{{ totals.parked }}</b></div>
+  <div class="stat"><span>Upcoming reservations</span><b>{{ totals.upcoming }}</b></div>
+  <div class="stat"><span>Revenue today</span><b>{{ '%.2f'|format(totals.today_revenue) }}</b></div>
+  <div class="stat"><span>Unpaid bills</span><b>{{ totals.pending }}</b></div>
+</div>
+
+<h2>Occupancy by lot</h2>
+<div class="cards">
+{% for l in lots %}
+  <a class="card" href="{{ url_for('parking.lot_detail', lot_id=l.lot_id) }}">
+    <h3>{{ l.name }}</h3>
+    <p class="muted">{{ l.city }}</p>
+    <div class="bar"><div style="width: {{ l.occupancy_pct or 0 }}%"></div></div>
+    <p><b>{{ l.available }}</b> free of {{ l.total_slots }} · {{ l.occupancy_pct or 0 }}% full
+       {% if l.maintenance %}· {{ l.maintenance }} in maintenance{% endif %}</p>
+  </a>
+{% endfor %}
+</div>
+{% if not session.user_id %}
+<p class="muted">Log in to reserve a slot. Demo accounts: <code>admin@parkify.local</code>,
+<code>operator@parkify.local</code>, <code>ayesha@example.com</code>. Password <code>parkify123</code>.</p>
+{% endif %}
+{% endblock %}
